@@ -1,6 +1,6 @@
 import pg from "pg";
 import dotenv from "dotenv";
-import { createNameIndexQuery, enableTrigramExtensionQuery } from "./sqlQuery.js";
+import { createNameIndexQuery, enableTrigramExtensionQuery, createBtreeIndexQuery } from "./sqlQuery.js";
 
 dotenv.config();
 
@@ -27,7 +27,8 @@ db.connect()
         try {
             await db.query(enableTrigramExtensionQuery());
             await db.query(createNameIndexQuery());
-            console.log("Database initialized (Trigram extension and index checked)");
+            await db.query(createBtreeIndexQuery());
+            console.log("Database initialized (Trigram and B-tree index checked)");
         } catch (initErr) {
             console.error("Database initialization error:", initErr);
         }

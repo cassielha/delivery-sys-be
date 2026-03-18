@@ -1,6 +1,12 @@
 import { query } from "../utils/connectToDB.js";
 import { getPaginatedDeliveries, getDeliveryCountQuery, searchDeliveriesByNameQuery, countSearchDeliveriesByNameQuery, getDeliverySuggestionsQuery } from "../utils/sqlQuery.js";
 import { createError } from "../utils/error.js";
+import { CACHE_DURATION } from "../constants/constants.js";
+
+let deliveryCountCache = {
+    count: null,
+    timestamp: 0
+};
 
 export async function getDeliveriesWithPagination(req, res, next) {
     try {
@@ -9,9 +15,17 @@ export async function getDeliveriesWithPagination(req, res, next) {
         const offset = (page - 1) * limit;
 
         const { rows: deliveries } = await query(getPaginatedDeliveries(), [limit, offset]);
-        const { rows: countResult } = await query(getDeliveryCountQuery());
 
-        const total = parseInt(countResult[0].count);
+        let total;
+        const now = Date.now();
+
+        if (deliveryCountCache.count !== null && (now - deliveryCountCache.timestamp < CACHE_DURATION)) {
+            total = deliveryCountCache.count;
+        } else {
+            const { rows: countResult } = await query(getDeliveryCountQuery());
+            total = parseInt(countResult[0].count);
+            deliveryCountCache = { count: total, timestamp: now };
+        }
         const totalPages = Math.ceil(total / limit);
 
         res.status(200).json({
@@ -62,7 +76,7 @@ export async function searchDeliveries(req, res, next) {
 export async function getDeliverySuggestions(req, res, next) {
     try {
         const name = req.query.name || "";
-        
+
         if (!name.trim()) {
             return res.status(200).json([]);
         }

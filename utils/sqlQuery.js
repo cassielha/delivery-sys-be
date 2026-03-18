@@ -3,7 +3,7 @@ export const getPaginatedDeliveries = () => {
 }
 
 export const getDeliveryCountQuery = () => {
-    return `SELECT COUNT(*) FROM delivery_data`;
+    return `SELECT reltuples::bigint AS count FROM pg_class WHERE relname = 'delivery_data'`;
 }
 
 
@@ -17,6 +17,10 @@ export const countSearchDeliveriesByNameQuery = () => {
 
 export const createNameIndexQuery = () => {
     return `CREATE INDEX IF NOT EXISTS idx_delivery_organization_trgm ON delivery_data USING GIN ("Organization" gin_trgm_ops)`;
+}
+
+export const createBtreeIndexQuery = () => {
+    return `CREATE INDEX IF NOT EXISTS idx_delivery_organization_btree ON delivery_data ("Organization" text_pattern_ops)`;
 }
 
 export const enableTrigramExtensionQuery = () => {
