@@ -1,5 +1,5 @@
 import { query } from "../utils/connectToDB.js";
-import { getPaginatedDeliveries, getDeliveryCountQuery, searchDeliveriesByNameQuery, countSearchDeliveriesByNameQuery, getDeliverySuggestionsQuery } from "../utils/sqlQuery.js";
+import { getPaginatedDeliveries, getDeliveryCountQuery, searchDeliveriesByNameQuery, countSearchDeliveriesByNameQuery, getDeliverySuggestionsQuery, getFilteredDeliveriesQuery, getCountFilteredDeliveriesQuery } from "../utils/sqlQuery.js";
 import { createError } from "../utils/error.js";
 import { CACHE_DURATION } from "../constants/constants.js";
 
@@ -45,15 +45,26 @@ export async function getDeliveriesWithPagination(req, res, next) {
 
 export async function searchDeliveries(req, res, next) {
     try {
-        const name = req.query.name || "";
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
         const offset = (page - 1) * limit;
 
-        const searchPattern = `%${name}%`;
+        const filters = {
+            name: req.query.name || "",
+            state: req.query.state || "",
+            city: req.query.city || "",
+            category: req.query.category || "",
+            minRating: req.query.minRating ? parseFloat(req.query.minRating) : null,
+            maxRating: req.query.maxRating ? parseFloat(req.query.maxRating) : null,
+            limit,
+            offset
+        };
 
-        const { rows: deliveries } = await query(searchDeliveriesByNameQuery(), [searchPattern, limit, offset]);
-        const { rows: countResult } = await query(countSearchDeliveriesByNameQuery(), [searchPattern]);
+        const { query: deliveriesQuery, params: deliveriesParams } = getFilteredDeliveriesQuery(filters);
+        const { query: countQuery, params: countParams } = getCountFilteredDeliveriesQuery(filters);
+
+        const { rows: deliveries } = await query(deliveriesQuery, deliveriesParams);
+        const { rows: countResult } = await query(countQuery, countParams);
 
         const total = parseInt(countResult[0].count);
         const totalPages = Math.ceil(total / limit);

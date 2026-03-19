@@ -30,3 +30,70 @@ export const enableTrigramExtensionQuery = () => {
 export const getDeliverySuggestionsQuery = () => {
     return `SELECT DISTINCT "Organization" FROM delivery_data WHERE "Organization" ILIKE $1 ORDER BY "Organization" LIMIT 10`;
 }
+
+export const getFilteredDeliveriesQuery = (filters) => {
+    const conditions = [];
+    const params = [];
+    let idx = 1;
+
+    if (filters.name) {
+        conditions.push(`"Organization" ILIKE $${idx++}`);
+        params.push(`%${filters.name}%`);
+    }
+    if (filters.city) {
+        conditions.push(`"City" ILIKE $${idx++}`);
+        params.push(`%${filters.city}%`);
+    }
+    if (filters.category) {
+        conditions.push(`"Category" = $${idx++}`);
+        params.push(filters.category);
+    }
+    if (filters.minRating) {
+        conditions.push(`"Rating" >= $${idx++}`);
+        params.push(filters.minRating);
+    }
+    if (filters.maxRating) {
+        conditions.push(`"Rating" <= $${idx++}`);
+        params.push(filters.maxRating);
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const query = `SELECT * FROM delivery_data ${where} ORDER BY "ID" LIMIT $${idx++} OFFSET $${idx}`;
+    params.push(filters.limit, filters.offset);
+    return { query, params };
+}
+
+export const getCountFilteredDeliveriesQuery = (filters) => {
+    const conditions = [];
+    const params = [];
+    let idx = 1;
+
+    if (filters.name) {
+        conditions.push(`"Organization" ILIKE $${idx++}`);
+        params.push(`%${filters.name}%`);
+    }
+    if (filters.state) {
+        conditions.push(`"State" ILIKE $${idx++}`);
+        params.push(`%${filters.state}%`);
+    }
+    if (filters.city) {
+        conditions.push(`"City" ILIKE $${idx++}`)
+        params.push(`%${filters.city}%`);
+    }
+    if (filters.category) {
+        conditions.push(`"Category" = $${idx++}`)
+        params.push(filters.category);
+    }
+    if (filters.minRating) {
+        conditions.push(`"Rating" >= $${idx++}`)
+        params.push(filters.minRating);
+    }
+    if (filters.maxRating) {
+        conditions.push(`"Rating" <= $${idx++}`)
+        params.push(filters.maxRating);
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const query = `SELECT COUNT(*) FROM delivery_data ${where}`;
+    return { query, params };
+}
