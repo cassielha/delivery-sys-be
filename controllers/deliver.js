@@ -56,6 +56,10 @@ export async function searchDeliveries(req, res, next) {
             category: req.query.category || "",
             minRating: req.query.minRating ? parseFloat(req.query.minRating) : null,
             maxRating: req.query.maxRating ? parseFloat(req.query.maxRating) : null,
+            startDate: req.query.startDate || "",
+            endDate: req.query.endDate || "",
+            sortBy: req.query.sortBy || "",
+            sortOrder: req.query.sortOrder || "",
             limit,
             offset
         };
